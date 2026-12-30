@@ -1,7 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test.describe('API Testing - Mock Product Service', () => {
-
+test.describe('@api SauceDemo - API Testing', () => {
   test('TC_API_001 - Validate product API response', async ({ request }) => {
 
     const response = await request.get(

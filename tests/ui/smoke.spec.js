@@ -1,9 +1,8 @@
 
 const { test, expect } = require('@playwright/test');
 
-test.describe('SauceDemo - Smoke Tests', () => {
-
-  test('Verify SauceDemo application is accessible', async ({ page }) => {
+test.describe('@smoke SauceDemo - Smoke Tests', () => {
+  test('@smoke Verify SauceDemo application is accessible', async ({ page }) => {
 
     // Navigate to application
     await page.goto('/');

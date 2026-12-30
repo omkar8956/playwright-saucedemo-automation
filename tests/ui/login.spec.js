@@ -2,11 +2,10 @@ const { test, expect } = require('@playwright/test');
 const { LoginPage } = require('../../pages/LoginPage');
 const { loginTestData } = require('../../test-data/loginData');
 
-test.describe('SauceDemo - Data Driven Login Tests', () => {
-
+test.describe('@regression SauceDemo - Data Driven Login Tests', () => {
   for (const data of loginTestData) {
 
-    test(`TC_LOGIN_DATA - ${data.testName}`, async ({ page }) => {
+    test(`@regression TC_LOGIN_DATA - ${data.testName}`, async ({ page }) => {
       const loginPage = new LoginPage(page);
 
       await loginPage.navigate();
