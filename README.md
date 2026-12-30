@@ -247,3 +247,6 @@ GitHub: https://github.com/omkar8956
 ---
 
 *This project is developed for learning, demonstrating and practising modern QA automation engineering concepts.*
+
+- [Issues and Root Cause Analysis (RCA)](test-documentation/Issues-and-RCA.md)
+- [Test Execution Report](test-documentation/Test-Execution-Report.md)

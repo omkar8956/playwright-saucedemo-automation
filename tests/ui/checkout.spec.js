@@ -3,8 +3,7 @@ const { LoginPage } = require('../../pages/LoginPage');
 const { InventoryPage } = require('../../pages/InventoryPage');
 const { CheckoutPage } = require('../../pages/CheckoutPage');
 
-test.describe('SauceDemo - Checkout Functionality', () => {
-  let loginPage;
+test.describe('@regression SauceDemo - Checkout Tests', () => {  let loginPage;
   let inventoryPage;
   let checkoutPage;
 
