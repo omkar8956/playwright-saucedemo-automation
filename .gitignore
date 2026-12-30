@@ -1,0 +1,23 @@
+
+# Dependencies
+node_modules/
+
+# Playwright output
+playwright-report/
+test-results/
+playwright/.cache/
+
+# Environment variables
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Debug logs
+npm-debug.log*
