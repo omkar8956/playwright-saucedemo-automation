@@ -1,3 +1,5 @@
+
+
 # Playwright Automation Framework | SauceDemo
 
 ![Playwright](https://img.shields.io/badge/Playwright-Automation-2EAD33?logo=playwright&logoColor=white)
@@ -7,7 +9,7 @@
 
 An advanced end-to-end test automation framework built using **Playwright, JavaScript and Page Object Model (POM)** to validate the SauceDemo web application.
 
-The framework demonstrates reusable test architecture, data-driven testing, API validation, cross-browser execution, custom fixtures, test tagging and CI/CD integration.
+The framework demonstrates reusable test architecture, data-driven testing, API validation, cross-browser execution, custom fixtures, test tagging, environment management and CI/CD integration.
 
 ## Project Overview
 
@@ -22,15 +24,19 @@ The framework demonstrates reusable test architecture, data-driven testing, API 
 | Test Reporting | Playwright HTML Report |
 | CI/CD | GitHub Actions |
 | Version Control | Git and GitHub |
+| Environment Management | dotenv and cross-env |
 
 **Application under test:** https://www.saucedemo.com/
 
 **API test endpoint:** https://jsonplaceholder.typicode.com/
 
+> JSONPlaceholder is a separate practice API used to demonstrate API testing and UI/API integration. It is not the SauceDemo application's backend API.
+
 ## Key Features
 
 - Page Object Model (POM) architecture.
 - Data-driven login testing.
+- Centralized test credentials and test data.
 - Functional and regression testing.
 - Smoke and sanity testing.
 - Shopping cart validation.
@@ -38,11 +44,15 @@ The framework demonstrates reusable test architecture, data-driven testing, API 
 - Product inventory and sorting validation.
 - Product details testing.
 - API response validation.
+- API and UI integration testing.
 - Custom Playwright fixtures.
 - Role-based testing.
 - Problem-user behaviour testing.
 - Cross-browser testing with Chromium and WebKit.
 - Test tagging for selective execution.
+- Multi-environment configuration.
+- Production execution safety guard.
+- BASE_URL presence and URL format validation.
 - Screenshot, video and trace capture on failures.
 - HTML execution reports.
 - GitHub Actions CI/CD pipeline.
@@ -57,6 +67,7 @@ playwright-saucedemo-automation/
 │       └── playwright.yml
 │
 ├── api/
+│   └── apiHelper.js
 │
 ├── constants/
 │
@@ -70,11 +81,13 @@ playwright-saucedemo-automation/
 │   └── ProductDetailsPage.js
 │
 ├── test-data/
-│   └── loginData.js
+│   ├── loginData.js
+│   └── userCredentials.js
 │
 ├── tests/
 │   ├── api/
-│   │   └── api.spec.js
+│   │   ├── api.spec.js
+│   │   └── uiIntegration.spec.js
 │   │
 │   └── ui/
 │       ├── smoke.spec.js
@@ -86,6 +99,12 @@ playwright-saucedemo-automation/
 │       ├── fixture.spec.js
 │       ├── userRoles.spec.js
 │       └── problemUser.spec.js
+│
+├── test-documentation/
+│   ├── Issues-and-RCA.md
+│   ├── Test-Execution-Report.md
+│   ├── Product-Details-Locator-Issue-and-RCA.md
+│   └── Test-Strategy-and-Test-Plan.md
 │
 ├── utils/
 │
@@ -124,49 +143,118 @@ npm install
 npx playwright install chromium webkit
 ```
 
+### Environment configuration
+
+The framework supports three environment profiles:
+
+| Environment | Configuration file |
+|---|---|
+| QA | `.env.qa` |
+| Staging | `.env.staging` |
+| Production | `.env.production` |
+
+Example environment configuration:
+
+```env
+BASE_URL=https://www.saucedemo.com
+```
+
+Set the `TEST_ENV` variable to select an environment. The framework loads the corresponding environment file using dotenv.
+
+**Important:** The current QA, staging and production profiles all point to SauceDemo for framework practice. They are configuration profiles, not separate deployed environments.
+
+Environment files are excluded from Git using `.gitignore`. Do not commit real credentials or sensitive environment values.
+
+### Environment safety validations
+
+The Playwright configuration includes:
+
+- Validation that the selected environment file exists.
+- Validation that `BASE_URL` is present.
+- Validation that `BASE_URL` has a valid URL format.
+- Production execution blocked by default unless explicitly authorized.
+
 ## Test Execution Commands
 
 ### Execute all tests
 
-```bash
-npx playwright test
+```powershell
+npm.cmd test
+```
+
+### Execute tests by environment
+
+```powershell
+npm.cmd run test:qa
+npm.cmd run test:staging
+npm.cmd run test:production
+```
+
+Production execution is intentionally blocked unless explicit authorization is provided through the environment variable `ALLOW_PRODUCTION_TESTS=true`.
+
+### Execute smoke tests
+
+```powershell
+npm.cmd run test:qa:smoke
+npm.cmd run test:staging:smoke
+npm.cmd run test:production:smoke
+```
+
+### Execute regression tests
+
+```powershell
+npm.cmd run test:qa:regression
+npm.cmd run test:staging:regression
+```
+
+### Execute integration tests
+
+```powershell
+npm.cmd run test:qa:integration
 ```
 
 ### Execute tests in individual browsers
 
-```bash
-npx playwright test --project=chromium
-npx playwright test --project=webkit
+```powershell
+npx.cmd playwright test --project=chromium
+npx.cmd playwright test --project=webkit
 ```
 
 ### Execute tests with visible browser
 
-```bash
-npx playwright test --headed
+```powershell
+npm.cmd run test:headed
 ```
 
 ### Interactive test runner
 
-```bash
-npx playwright test --ui
+```powershell
+npm.cmd run test:ui
 ```
 
 ### Execute tests by tags
 
-```bash
-npx playwright test --grep "@smoke"
-npx playwright test --grep "@regression"
-npx playwright test --grep "@sanity"
-npx playwright test --grep "@api"
+```powershell
+npx.cmd playwright test --grep "@smoke"
+npx.cmd playwright test --grep "@regression"
+npx.cmd playwright test --grep "@sanity"
+npx.cmd playwright test --grep "@api"
+npx.cmd playwright test --grep "@integration"
 ```
 
 ### View HTML report
 
-```bash
-npx playwright show-report
+```powershell
+npm.cmd run report
 ```
 
-**Windows PowerShell note:** If PowerShell blocks npm or npx scripts, use `npm.cmd` and `npx.cmd` instead.
+### Debug test traces
+
+```powershell
+npx.cmd playwright show-trace test-results/your-trace.zip
+```
+
+**Windows PowerShell note:** Use `npm.cmd` and `npx.cmd` if PowerShell blocks npm or npx scripts because of its execution policy.
 
 ## Test Coverage
 
@@ -178,15 +266,27 @@ npx playwright show-report
 | Checkout | Customer details and order completion |
 | Product Details | Product information and cart actions |
 | API | Status code, response fields and content type |
+| API/UI Integration | API response followed by UI login and inventory validation |
 | Fixtures | Reusable authenticated browser setup |
 | User Roles | Standard, locked and problem users |
 | Problem User | Sorting and application behaviour |
+| Smoke | Application accessibility and login page elements |
 
 ## Test Execution Summary
 
-**Latest locally confirmed execution: 62 passed.**
+**Latest locally confirmed execution: 64 passed.**
 
-The suite runs against Chromium and WebKit. The execution count represents test executions across the configured browsers, not necessarily 62 unique test scenarios.
+| Execution Metric | Result |
+|---|---:|
+| Total Test Executions | 64 |
+| Passed | 64 |
+| Failed | 0 |
+| Skipped | 0 |
+| Chromium | 32 passed |
+| WebKit | 32 passed |
+| Execution Duration | 29.4 seconds |
+
+The execution count represents test executions across both configured browsers, not necessarily 64 unique test scenarios.
 
 ## Reporting and Debugging
 
@@ -197,15 +297,11 @@ The framework is configured to capture:
 - Playwright traces for debugging.
 - HTML execution reports.
 
-To inspect a failed test trace:
-
-```bash
-npx playwright show-trace test-results/your-trace.zip
-```
+These reports help investigate failures, inspect browser behaviour and identify locator or application issues.
 
 ## CI/CD Integration
 
-GitHub Actions is configured to automatically execute the Playwright test suite when changes are pushed to the `main` branch or a pull request is created.
+GitHub Actions automatically executes the Playwright test suite when changes are pushed to the `main` branch or a pull request is created.
 
 The workflow:
 
@@ -220,6 +316,15 @@ Workflow file:
 
 `.github/workflows/playwright.yml`
 
+## Test Documentation
+
+Detailed project documentation:
+
+- [Issues and Root Cause Analysis](test-documentation/Issues-and-RCA.md)
+- [Test Execution Report](test-documentation/Test-Execution-Report.md)
+- [Product Details Locator Issue and RCA](test-documentation/Product-Details-Locator-Issue-and-RCA.md)
+- [Test Strategy and Test Plan](test-documentation/Test-Strategy-and-Test-Plan.md)
+
 ## Skills Demonstrated
 
 - Functional Testing
@@ -231,8 +336,9 @@ Workflow file:
 - Data-driven Testing
 - Cross-browser Testing
 - Custom Fixtures
+- Environment Configuration
 - Test Design and Execution
-- Defect Analysis
+- Defect Analysis and Root Cause Analysis
 - Git and GitHub
 - CI/CD Automation
 
@@ -248,5 +354,3 @@ GitHub: https://github.com/omkar8956
 
 *This project is developed for learning, demonstrating and practising modern QA automation engineering concepts.*
 
-- [Issues and Root Cause Analysis (RCA)](test-documentation/Issues-and-RCA.md)
-- [Test Execution Report](test-documentation/Test-Execution-Report.md)

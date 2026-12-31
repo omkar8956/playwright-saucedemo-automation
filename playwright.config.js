@@ -4,9 +4,45 @@ const dotenv = require('dotenv');
 
 const environment = process.env.TEST_ENV || 'qa';
 
-dotenv.config({
-  path: path.resolve(__dirname, `.env.${environment}`)
+// Load environment-specific configuration
+const envPath = path.resolve(__dirname, `.env.${environment}`);
+
+const envResult = dotenv.config({
+  path: envPath
 });
+
+// Stop if the environment file is missing
+if (envResult.error) {
+  throw new Error(
+    `Environment configuration file not found: .env.${environment}`
+  );
+}
+
+// Production execution requires explicit authorization
+if (
+  environment === 'production' &&
+  process.env.ALLOW_PRODUCTION_TESTS !== 'true'
+) {
+  throw new Error(
+    'Production tests are blocked. Set ALLOW_PRODUCTION_TESTS=true only when execution is explicitly authorized.'
+  );
+}
+
+// Validate BASE_URL
+if (!process.env.BASE_URL) {
+  throw new Error(
+    `BASE_URL is missing in .env.${environment}`
+  );
+}
+
+// Validate URL format
+try {
+  new URL(process.env.BASE_URL);
+} catch {
+  throw new Error(
+    `Invalid BASE_URL in .env.${environment}`
+  );
+}
 
 const { defineConfig, devices } = require('@playwright/test');
 
