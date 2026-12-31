@@ -64,7 +64,31 @@ Cross-browser execution helps validate application behaviour across different br
 | Sanity Testing | Custom fixtures and user-role scenarios |
 | API Testing | HTTP status, response fields and content type |
 
-### 6. Test Automation Features
+### 6. API + UI Integration Testing
+
+**Test Coverage:**
+- Validated JSONPlaceholder API response using Playwright APIRequestContext.
+- Verified HTTP status code 200 and response payload.
+- Logged into SauceDemo through the UI using standard user credentials.
+- Verified successful navigation to the inventory page.
+- Confirmed all six inventory products were displayed.
+
+**Execution:**
+- Browsers: Chromium and WebKit
+- Test scenarios: 1
+- Total executions: 2
+- Passed: 2
+- Failed: 0
+
+**Implementation:**
+- Created reusable `api/apiHelper.js`.
+- Created `tests/api/uiIntegration.spec.js`.
+- Added `@integration` test tag.
+
+**Note:** JSONPlaceholder is an independent practice API and is not the backend API of SauceDemo. This scenario demonstrates sequential API and UI validation.
+
+
+### 7. Test Automation Features
 
 The framework includes:
 
@@ -79,8 +103,11 @@ The framework includes:
 9. Playwright trace recording on failure.
 10. HTML execution reporting.
 11. GitHub Actions CI/CD integration.
+12. API and UI integration testing
+13. Reusable API helper using Playwright APIRequestContext
+14. Integration test tagging and execution
 
-### 7. Issues Identified During Development
+### 8. Issues Identified During Development
 
 A total of seven technical and application-behaviour issues were documented during framework development.
 
@@ -98,7 +125,7 @@ Detailed investigation:
 
 [Issues and Root Cause Analysis](Issues-and-RCA.md)
 
-### 8. Execution and Reporting Commands
+### 9. Execution and Reporting Commands
 
 Execute all tests:
 
@@ -136,7 +163,7 @@ Generate and open HTML report:
 npx.cmd playwright show-report
 ```
 
-### 9. CI/CD Execution
+### 10. CI/CD Execution
 
 GitHub Actions is configured to execute the automation suite on:
 
@@ -146,7 +173,7 @@ GitHub Actions is configured to execute the automation suite on:
 
 The workflow installs dependencies and browsers, executes tests and uploads the HTML report.
 
-### 10. Conclusion
+### 11. Conclusion
 
 The SauceDemo Playwright automation framework demonstrates end-to-end functional testing, API validation, reusable test architecture, cross-browser execution and CI/CD integration.
 
