@@ -1,9 +1,13 @@
+
 const { test, expect } = require('@playwright/test');
 const { LoginPage } = require('../../pages/LoginPage');
 const { InventoryPage } = require('../../pages/InventoryPage');
 const { CheckoutPage } = require('../../pages/CheckoutPage');
+const { users } = require('../../test-data/userCredentials');
 
-test.describe('@regression SauceDemo - Checkout Tests', () => {  let loginPage;
+test.describe('@regression SauceDemo - Checkout Tests', () => {
+
+  let loginPage;
   let inventoryPage;
   let checkoutPage;
 
@@ -13,7 +17,10 @@ test.describe('@regression SauceDemo - Checkout Tests', () => {  let loginPage;
     checkoutPage = new CheckoutPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('standard_user', 'secret_sauce');
+    await loginPage.login(
+      users.standardUser.username,
+      users.standardUser.password
+    );
 
     await inventoryPage.addFirstProductToCart();
     await inventoryPage.openCart();
@@ -52,4 +59,5 @@ test.describe('@regression SauceDemo - Checkout Tests', () => {  let loginPage;
     await expect(checkoutPage.completeHeader)
       .toHaveText('Thank you for your order!');
   });
+
 });

@@ -2,6 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { LoginPage } = require('../../pages/LoginPage');
 const { ProductDetailsPage } = require('../../pages/ProductDetailsPage');
+const { users } = require('../../test-data/userCredentials');
 
 test.describe('@regression SauceDemo - Product Details Tests', () => {
 
@@ -9,7 +10,11 @@ test.describe('@regression SauceDemo - Product Details Tests', () => {
     const loginPage = new LoginPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('standard_user', 'secret_sauce');
+
+    await loginPage.login(
+      users.standardUser.username,
+      users.standardUser.password
+    );
 
     await expect(page).toHaveURL(/inventory.html/);
   });

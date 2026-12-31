@@ -1,6 +1,7 @@
 
 const { test: base, expect } = require('@playwright/test');
 const { LoginPage } = require('../pages/LoginPage');
+const { users } = require('../test-data/userCredentials');
 
 const test = base.extend({
 
@@ -9,9 +10,12 @@ const test = base.extend({
     const loginPage = new LoginPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('standard_user', 'secret_sauce');
-    await page.waitForURL(/inventory.html/);
+    await loginPage.login(
+      users.standardUser.username,
+      users.standardUser.password
+    );
 
+    await page.waitForURL(/inventory.html/);
     await use(page);
   },
 
@@ -20,9 +24,12 @@ const test = base.extend({
     const loginPage = new LoginPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('standard_user', 'secret_sauce');
-    await page.waitForURL(/inventory.html/);
+    await loginPage.login(
+      users.standardUser.username,
+      users.standardUser.password
+    );
 
+    await page.waitForURL(/inventory.html/);
     await use(page);
   },
 
@@ -31,7 +38,10 @@ const test = base.extend({
     const loginPage = new LoginPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('locked_out_user', 'secret_sauce');
+    await loginPage.login(
+      users.lockedUser.username,
+      users.lockedUser.password
+    );
 
     await use(page);
   },
@@ -41,9 +51,12 @@ const test = base.extend({
     const loginPage = new LoginPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('problem_user', 'secret_sauce');
-    await page.waitForURL(/inventory.html/);
+    await loginPage.login(
+      users.problemUser.username,
+      users.problemUser.password
+    );
 
+    await page.waitForURL(/inventory.html/);
     await use(page);
   }
 

@@ -1,16 +1,22 @@
+
 const { test, expect } = require('@playwright/test');
 const { LoginPage } = require('../../pages/LoginPage');
 const { InventoryPage } = require('../../pages/InventoryPage');
+const { users } = require('../../test-data/userCredentials');
 
 test.describe('@regression SauceDemo - Inventory Testing', () => {
-      let inventoryPage;
+  let inventoryPage;
 
   test.beforeEach(async ({ page }) => {
     const loginPage = new LoginPage(page);
     inventoryPage = new InventoryPage(page);
 
     await loginPage.navigate();
-    await loginPage.login('standard_user', 'secret_sauce');
+
+    await loginPage.login(
+      users.standardUser.username,
+      users.standardUser.password
+    );
   });
 
   test('TC_INV_001 - Verify inventory products are displayed', async () => {

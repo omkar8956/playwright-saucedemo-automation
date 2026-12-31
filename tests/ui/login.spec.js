@@ -1,8 +1,10 @@
+
 const { test, expect } = require('@playwright/test');
 const { LoginPage } = require('../../pages/LoginPage');
 const { loginTestData } = require('../../test-data/loginData');
 
 test.describe('@regression SauceDemo - Data Driven Login Tests', () => {
+
   for (const data of loginTestData) {
 
     test(`@regression TC_LOGIN_DATA - ${data.testName}`, async ({ page }) => {
