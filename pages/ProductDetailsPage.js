@@ -1,3 +1,4 @@
+
 class ProductDetailsPage {
   constructor(page) {
     this.page = page;
@@ -6,8 +7,15 @@ class ProductDetailsPage {
     this.productDescription = page.locator('.inventory_details_desc');
     this.productPrice = page.locator('.inventory_details_price');
 
-    this.addToCartButton = page.locator('[data-test^="add-to-cart"]');
-    this.removeButton = page.locator('[data-test^="remove"]');
+    // Match only the Add to Cart button inside product details.
+    this.addToCartButton = page.locator(
+      '.inventory_details button[data-test^="add-to-cart"]'
+    );
+
+    this.removeButton = page.locator(
+      '.inventory_details button[data-test^="remove"]'
+    );
+
     this.backButton = page.locator('[data-test="back-to-products"]');
   }
 
