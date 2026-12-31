@@ -230,7 +230,7 @@ if (!process.env.BASE_URL) {
 }
 ```
 
-**Validation status:** The environment variable was confirmed as loaded successfully. Full regression validation should be marked complete only after `npx.cmd playwright test` finishes and the actual results are reviewed.
+**Validation status:** The environment variable was confirmed as loaded successfully. The later complete GitHub Actions run passed with 62 passed and 0 failed across Chromium and WebKit.
 
 **Learning:** Relative navigation such as `page.goto('/')` depends on a valid Playwright `baseURL`. When configuration is moved to environment variables, verify that dotenv loads the correct file before Playwright evaluates the configuration.
 
@@ -246,3 +246,104 @@ if (!process.env.BASE_URL) {
 - Re-run affected tests in all configured browsers after a fix.
 - Review Playwright HTML reports, screenshots, videos, and traces when investigating failures.
 - Document the observed error, root cause, corrective action, and retest evidence for each issue.
+
+**Final validation update:** After the local environment configuration and GitHub Actions environment were aligned, the complete Playwright suite passed: 62 passed, 0 failed, 0 flaky, and 0 skipped across the configured Chromium and WebKit projects.
+
+---
+
+## Issue 9: GitHub Actions could not resolve the Playwright base URL
+
+**Issue:** The GitHub Actions run failed across the UI tests with an invalid URL error when `LoginPage.navigate()` attempted to navigate to `/`.
+
+**Observed error:**
+```text
+Error: page.goto: Protocol error (Page.navigate): Cannot navigate to invalid URL
+Call log:
+  - navigating to "/", waiting until "load"
+```
+
+**Failure location:**
+- File: `pages/LoginPage.js`
+- Method: `LoginPage.navigate()`
+- Statement: `await this.page.goto('/');`
+
+**Root cause:** The Playwright configuration used `process.env.BASE_URL` as `baseURL`, but the GitHub Actions runner did not have that environment variable. The local `.env` file was excluded from Git by `.gitignore`, so it was not available in the CI checkout. As a result, Playwright could not resolve the relative path `/` to the SauceDemo URL.
+
+**Resolution:** Added `BASE_URL` to the GitHub Actions job-level environment so the CI runner receives the application URL directly:
+
+```yaml
+jobs:
+  playwright-tests:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: https://www.saucedemo.com
+```
+
+The existing local dotenv configuration was retained. The `.env` file remains excluded from version control; the non-secret SauceDemo base URL is supplied explicitly to the CI job.
+
+**Validation:** After the CI environment variable was configured, the complete GitHub Actions Playwright run passed with 62 passed and 0 failed across Chromium and WebKit.
+
+**Preventive actions:**
+1. Identify every environment variable required by the Playwright configuration.
+2. Supply required variables explicitly in the CI workflow or through GitHub Actions repository/environment variables.
+3. Keep local `.env` files out of source control when appropriate, and provide an `.env.example` for local setup.
+4. Add an early configuration check that reports a clear error if `BASE_URL` is missing.
+5. Confirm that both local and CI execution environments provide the same required configuration values.
+
+**Learning:** A configuration that works locally is not automatically available in CI. Environment variables must be provisioned separately in each execution environment. Relative `page.goto('/')` navigation requires a valid `baseURL` in both environments.
+
+---
+
+## Issue 10: GitHub Actions workflow reported no event triggers
+
+**Issue:** GitHub Actions reported that the workflow had no event triggers defined in `on` after the workflow file was edited.
+
+**Observed error:**
+```text
+No event triggers defined in `on`
+```
+
+**Root cause:** The workflow's event trigger declaration was missing or not correctly defined at the root level of the YAML document. Without valid events, GitHub Actions could not determine when to start the workflow.
+
+**Resolution:** Restored a root-level `on` section with push and pull-request triggers for the `main` branch, and added `workflow_dispatch` for manual execution:
+
+```yaml
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+```
+
+The `on` and `jobs` keys must be root-level siblings, with correct YAML indentation.
+
+**Validation:** The workflow was triggered after the correction and completed successfully. The full Playwright suite reported 62 passed and 0 failed.
+
+**Preventive actions:**
+1. Preserve the workflow event declaration when editing job steps or environment variables.
+2. Keep `on` and `jobs` at the root level of the workflow YAML.
+3. Check YAML indentation and ensure at least one supported event trigger is declared.
+4. Retest the workflow after changes to its triggers or job configuration.
+
+**Learning:** GitHub Actions requires a valid event trigger declaration to schedule a workflow. Job configuration alone does not define when the workflow should run.
+
+---
+
+## Final CI Validation Summary
+
+| Validation item | Result |
+|---|---|
+| GitHub Actions workflow triggers | Fixed |
+| `BASE_URL` available in CI | Fixed |
+| Chromium tests | Passed |
+| WebKit tests | Passed |
+| Total test executions | 62 |
+| Passed | 62 |
+| Failed | 0 |
+| Flaky | 0 |
+| Skipped | 0 |
+
+**Overall status:** Successful. The CI environment configuration and workflow trigger issues were corrected, and the complete Playwright suite passed in GitHub Actions.
