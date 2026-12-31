@@ -29,13 +29,22 @@ test.describe('@regression SauceDemo - Shopping Cart Tests', () => {  let loginP
     await expect(page.locator('.cart_item')).toHaveCount(1);
   });
 
-  test('TC_CART_003 - Remove product from cart', async ({ page }) => {
-    await inventoryPage.addFirstProductToCart();
-    await inventoryPage.openCart();
+ 
+test('TC_CART_003 - Remove product from cart', async ({ page }) => {
+  await inventoryPage.addFirstProductToCart();
+  await inventoryPage.openCart();
 
-    await page.locator('[data-test^="remove"]').first().click();
+  const cartItem = page.locator('.cart_item');
+  const removeButton = page.getByRole('button', { name: 'Remove' });
 
-    await expect(page.locator('.cart_item')).toHaveCount(0);
-    await expect(page.locator('.shopping_cart_badge')).toHaveCount(0);
-  });
+  await expect(cartItem).toHaveCount(1);
+  await expect(removeButton).toBeVisible();
+
+  await removeButton.click();
+
+  await expect(removeButton).toHaveCount(0);
+  await expect(cartItem).toHaveCount(0);
+  await expect(page.locator('.shopping_cart_badge')).toHaveCount(0);
 });
+
+  });

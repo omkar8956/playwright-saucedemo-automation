@@ -11,14 +11,21 @@
     "test:chromium": "playwright test --project=chromium",
     "test:webkit": "playwright test --project=webkit",
     "test:api": "playwright test tests/api",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "test:qa": "cross-env TEST_ENV=qa playwright test",
+    "test:staging": "cross-env TEST_ENV=staging playwright test",
+    "test:production": "cross-env TEST_ENV=production playwright test",
+    "test:smoke": "cross-env TEST_ENV=qa playwright test --grep @smoke",
+    "test:regression": "cross-env TEST_ENV=qa playwright test --grep @regression",
+    "test:integration": "cross-env TEST_ENV=qa playwright test --grep @integration"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "cross-env": "^10.1.0"
   },
   "dependencies": {
     "dotenv": "^18.0.10"

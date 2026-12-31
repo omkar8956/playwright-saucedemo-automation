@@ -330,6 +330,41 @@ The `on` and `jobs` keys must be root-level siblings, with correct YAML indentat
 
 **Learning:** GitHub Actions requires a valid event trigger declaration to schedule a workflow. Job configuration alone does not define when the workflow should run.
 
+## Issue 11: Cart Removal Test Failure in WebKit
+
+**Issue Description:**
+
+The cart removal test intermittently failed in WebKit. After clicking the Remove button, Playwright continued to detect one cart item instead of zero.
+
+**Observed Error:**
+
+`expect(locator).toHaveCount(0)` failed because `.cart_item` returned one element.
+
+**Investigation:**
+
+The original test used a broad CSS locator:
+
+`[data-test^="remove"]`
+
+**Resolution:**
+
+Updated the test to use an accessible role-based locator:
+
+`page.getByRole('button', { name: 'Remove' })`
+
+Added explicit assertions to verify the Remove button is visible before clicking and disappears after removal.
+
+**Validation:**
+
+- Chromium: Passed
+- WebKit: Passed
+- Total executions: 6
+- Failed: 0
+
+**Learning:**
+
+Accessible role-based locators improve test readability and help target controls by their user-facing semantics. However, the original failure's root cause was not conclusively established.
+
 ---
 
 ## Final CI Validation Summary

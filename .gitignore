@@ -10,6 +10,7 @@ playwright/.cache/
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # IDE
 .vscode/
