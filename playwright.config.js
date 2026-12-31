@@ -11,8 +11,9 @@ const envResult = dotenv.config({
   path: envPath
 });
 
-// Stop if the environment file is missing
-if (envResult.error) {
+// Require environment file locally.
+// GitHub Actions provides BASE_URL through workflow environment variables.
+if (envResult.error && !process.env.CI) {
   throw new Error(
     `Environment configuration file not found: .env.${environment}`
   );
