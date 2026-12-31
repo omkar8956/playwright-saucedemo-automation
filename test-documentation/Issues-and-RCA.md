@@ -1,103 +1,99 @@
-# Playwright Automation Project
-# Issues Identified & Root Cause Analysis Register
+# Issues and Root Cause Analysis (RCA)
 
-**Project:** SauceDemo Playwright Automation Framework  
-**Author:** Omkar Panditrao  
-**Technology:** Playwright, JavaScript, Node.js  
-**Browsers:** Chromium and WebKit
+This document records environment, framework, and automation issues encountered while building the Playwright SauceDemo automation project, along with their root causes, resolutions, and learnings.
 
 ---
 
-## Issue Register
+## Issue 1: PowerShell blocked npm.ps1 execution
 
-| Issue ID | Issue Description | Category | Status |
-|---|---|---|---|
-| QA-001 | PowerShell blocked npm.ps1 execution | Environment | Resolved |
-| QA-002 | Playwright Firefox uninstall command error | Configuration | Resolved |
-| QA-003 | Duplicate test declaration SyntaxError | Coding | Resolved |
-| QA-004 | Inventory product locator undefined | POM / Locator | Resolved |
-| QA-005 | Strict mode violation in Product Details | Locator Strategy | Resolved |
-| QA-006 | Unknown authenticatedPage fixture | Framework / Fixture | Resolved |
-| QA-007 | Problem-user price sorting failure | Application Behaviour | Resolved through test update |
+**Issue:** Running `npm` in Windows PowerShell failed because script execution was disabled.
 
----
+**Observed error:**
+```text
+npm.ps1 cannot be loaded because running scripts is disabled on this system.
+PSSecurityException
+```
 
-# Detailed Root Cause Analysis
+**Root cause:** PowerShell's execution policy prevented the `npm.ps1` shim from running.
 
-## QA-001: PowerShell Execution Policy Error
+**Resolution:** Used the Windows command shim by adding `.cmd` to npm and npx commands.
 
-**Error:** Running npm.ps1 was blocked because script execution was disabled.
+```powershell
+npm.cmd install
+npx.cmd playwright test
+```
 
-**Root Cause:** PowerShell execution policy prevented the npm PowerShell script from running.
-
-**Resolution:** Used the Windows command wrappers instead:
-
-- npm.cmd
-- npx.cmd
-
-**Preventive Action:** Use `.cmd` commands when running npm and npx through the affected PowerShell environment.
+**Learning:** On this Windows PowerShell setup, use `npm.cmd` and `npx.cmd` to avoid the blocked PowerShell script shim.
 
 ---
 
-## QA-002: Playwright Firefox Uninstall Command Error
+## Issue 2: Playwright Firefox uninstall command failed
 
-**Error:** Too many arguments for the uninstall command.
+**Issue:** An attempt to uninstall Firefox using a browser-specific argument failed.
 
-**Root Cause:** The Playwright CLI version in use did not support the named-browser argument in the uninstall command.
+**Observed behaviour:** The Playwright CLI reported that the uninstall command received too many arguments.
 
-**Resolution:** Removed Firefox from the Playwright configuration and package scripts. Retained Chromium and WebKit.
+**Root cause:** The `playwright uninstall` command did not accept the named browser argument in the form used.
 
-**Preventive Action:** Check the installed CLI command syntax before using browser-management commands.
+**Resolution:** Firefox was removed from the Playwright project configuration and related package scripts. The framework retained Chromium and WebKit as its configured browser projects. No unsupported uninstall command was required.
 
----
-
-## QA-003: Duplicate Test Declaration
-
-**Error:** `Identifier 'test' has already been declared.`
-
-**Location:** `tests/ui/login.spec.js`
-
-**Root Cause:** New test code was appended to the existing file, resulting in duplicate declarations of the `test` identifier.
-
-**Resolution:** Replaced the complete file with the corrected data-driven login test implementation.
-
-**Preventive Action:** When replacing a test implementation, review the entire file and avoid duplicate imports or declarations.
+**Learning:** Check the supported CLI syntax before passing browser-specific arguments. Keep the configured browser projects and CI installation commands aligned.
 
 ---
 
-## QA-004: Inventory Product Locator Undefined
+## Issue 3: Duplicate `test` identifier in login.spec.js
 
-**Error:** `productItems` was undefined during inventory test execution.
+**Issue:** Playwright failed to load the login test file because `test` had already been declared.
 
-**Location:** `pages/InventoryPage.js`
+**Observed error:**
+```text
+Identifier 'test' has already been declared
+```
 
-**Root Cause:** The required product-items locator was not initialized in the Page Object constructor.
+**Root cause:** New data-driven test code was appended to the existing file, resulting in duplicate declarations/imports.
 
-**Resolution:** Added the locator:
+**Resolution:** Replaced the contents of `tests/ui/login.spec.js` with one complete, consistent data-driven implementation, keeping a single `test` import/declaration.
+
+**Learning:** When refactoring a test file, replace or carefully merge the complete implementation instead of appending a second copy of imports and declarations.
+
+---
+
+## Issue 4: `productItems` locator was undefined
+
+**Issue:** Inventory test code referenced `productItems`, but the locator had not been initialised in the Inventory Page Object Model.
+
+**Root cause:** The `InventoryPage` constructor was missing the product-item locator.
+
+**Resolution:** Added the locator to `pages/InventoryPage.js`:
 
 ```javascript
 this.productItems = page.locator('.inventory_item');
 ```
 
-**Preventive Action:** Verify that every locator used by test cases is declared and initialized in its corresponding Page Object.
+**Learning:** Every locator used by a Page Object Model method or test must be initialised in the relevant page class.
 
 ---
 
-## QA-005: Strict Mode Violation in Product Details
+## Issue 5: Product details Add to Cart locator caused a strict mode violation
 
-**Error:** Strict mode violation because the add-to-cart locator matched multiple elements.
+**Issue:** The Add to Cart action from the product details test failed because the locator matched multiple elements.
 
-**Location:** `pages/ProductDetailsPage.js`
-
-**Root Cause:** The original selector was too broad:
-
-```javascript
-page.locator('[data-test^="add-to-cart"]');
+**Observed error:**
+```text
+Error: locator.click: Error: strict mode violation:
+locator('[data-test^="add-to-cart"]') resolved to 6 elements
 ```
 
-It matched six add-to-cart buttons on the inventory page rather than uniquely identifying the product details button.
+**Root cause:** The selector searched the entire page and matched all six Add to Cart buttons on the inventory page instead of targeting the button inside the product details section.
 
-**Resolution:** Scoped the locator to the product details section:
+**Incorrect locator:**
+```javascript
+this.addToCartButton = page.locator(
+  '[data-test^="add-to-cart"]'
+);
+```
+
+**Resolution:** Scoped the locator to the product details container:
 
 ```javascript
 this.addToCartButton = page.locator(
@@ -105,80 +101,148 @@ this.addToCartButton = page.locator(
 );
 ```
 
-**Preventive Action:** Prefer specific, unique and appropriately scoped locators. Avoid using `.first()` merely to suppress strict mode errors.
+The Remove button was scoped in the same way:
+
+```javascript
+this.removeButton = page.locator(
+  '.inventory_details button[data-test^="remove"]'
+);
+```
+
+**Validation:** The product details tests passed in Chromium and WebKit after the locator was corrected.
+
+**Learning:** A locator should identify the intended element uniquely within the correct page section. Avoid using `.first()` as a substitute for understanding and fixing an overly broad selector.
 
 ---
 
-## QA-006: Unknown authenticatedPage Fixture
+## Issue 6: `authenticatedPage` fixture was unknown
 
-**Error:** `Test has unknown parameter "authenticatedPage".`
+**Issue:** A test using the `authenticatedPage` fixture failed because Playwright did not recognise the fixture parameter.
 
-**Location:** `fixtures/testFixtures.js`
+**Root cause:** During an update to the custom role fixtures, the existing `authenticatedPage` fixture was accidentally removed.
 
-**Root Cause:** While introducing role-based fixtures, the existing authenticatedPage fixture was accidentally removed.
+**Resolution:** Restored `authenticatedPage` in `fixtures/testFixtures.js` while retaining the standard-user, locked-user, and problem-user fixtures.
 
-However, `tests/ui/fixture.spec.js` continued requesting that fixture.
-
-**Resolution:** Restored the authenticatedPage fixture while retaining:
-
-- standardUserPage
-- lockedUserPage
-- problemUserPage
-
-**Preventive Action:** Review dependencies before modifying shared fixture files. Run existing fixture-dependent tests after framework changes.
+**Learning:** When extending a custom fixture setup, preserve existing fixtures that are still referenced by test files. After fixture changes, run the affected tests and check that all fixture names are exported through the custom `test` object.
 
 ---
 
-## QA-007: Problem User Price Sorting Failure
+## Issue 7: Problem user price sorting did not produce ascending order
 
-**Test Case:** TC_PROBLEM_004
+**Issue:** The price sorting assertion failed for the SauceDemo `problem_user` account in Chromium and WebKit.
 
-**Browsers:** Chromium and WebKit
+**Observed prices after selecting low-to-high:**
+```text
+29.99, 9.99, 15.99, 49.99, 7.99, 15.99
+```
 
-**Scenario:** Sort products by price from low to high.
+**Root cause:** The SauceDemo demo account exhibited abnormal sorting behaviour. The observed order was not ascending, unlike the expected standard-user behaviour.
 
-**Expected Result:**
+**Resolution:** Updated the problem-user test to verify the observed abnormal behaviour rather than asserting normal ascending sorting:
 
-$7.99 → $9.99 → $15.99 → $15.99 → $29.99 → $49.99
+```javascript
+const isAscending = numericPrices.every(
+  (price, index) =>
+    index === 0 || numericPrices[index - 1] <= price
+);
 
-**Actual Result:**
+expect(isAscending).toBe(false);
+```
 
-$29.99 → $9.99 → $15.99 → $49.99 → $7.99 → $15.99
+The standard-user inventory test continues to validate normal price sorting.
 
-**Root Cause:** The SauceDemo problem_user account exhibited abnormal price sorting behaviour.
+**Validation:** The problem-user tests passed in Chromium and WebKit after the assertion was updated.
 
-The automation assertion correctly detected that the displayed product prices were not in ascending order.
-
-**Resolution:** Updated the problem-user test to validate the intentionally abnormal sorting behaviour.
-
-Normal ascending-price validation remains part of the standard-user regression coverage.
-
-**Final Validation:** Problem-user test suite passed with 10 executions across Chromium and WebKit after the test update.
-
-**Preventive Action:** Keep intentional problem-user behaviour separate from standard-user functional acceptance tests.
-
----
-
-# Overall Project Learning
-
-The issues encountered during this project helped strengthen the following QA automation skills:
-
-1. Troubleshooting environment and execution-policy problems.
-2. Understanding Playwright CLI compatibility.
-3. Debugging JavaScript syntax errors.
-4. Maintaining Page Object Model locators.
-5. Handling Playwright strict mode.
-6. Managing reusable custom fixtures.
-7. Investigating application behaviour and validating negative scenarios.
-8. Executing cross-browser regression tests.
+**Learning:** Keep role-specific behaviour separate in test expectations. This is an observed behaviour of the demo account and should not be reported as a confirmed production application defect.
 
 ---
 
-# Final Project Status
+## Issue 8: Playwright invalid URL after introducing dotenv
 
-The latest previously confirmed complete execution contained 62 successful test executions across Chromium and WebKit.
+**Issue:** After moving the application URL from `playwright.config.js` into a `.env` file, Playwright failed when navigating to the relative path `/`.
 
-All seven issues documented above were resolved or addressed through test updates.
+**Observed error:**
+```text
+Error: page.goto: Protocol error (Page.navigate):
+Cannot navigate to invalid URL
 
-**Documentation Owner:** Omkar Panditrao  
-**Project:** SauceDemo Playwright Automation Framework
+Call log:
+- navigating to "/", waiting until "load"
+```
+
+**Failure location:**
+- File: `pages/LoginPage.js`
+- Method: `LoginPage.navigate()`
+- Statement: `await this.page.goto('/');`
+
+**Expected behaviour:** Playwright should read the application URL from `.env` through dotenv and use it as `baseURL`. The relative path `/` should then resolve to the SauceDemo application URL.
+
+**Root cause:** `process.env.BASE_URL` was not populated when Playwright evaluated the configuration. Without a valid `baseURL`, Playwright could not resolve the relative navigation path `/` into a complete URL.
+
+The initial reason dotenv did not locate/load the file was not independently established. The issue was resolved by explicitly specifying the `.env` path.
+
+**Resolution:**
+
+At the top of `playwright.config.js`, added:
+
+```javascript
+const path = require('path');
+
+require('dotenv').config({
+  path: path.resolve(__dirname, '.env')
+});
+```
+
+Configured Playwright to read the URL from the environment variable:
+
+```javascript
+use: {
+  baseURL: process.env.BASE_URL,
+}
+```
+
+Confirmed that the `.env` file is located in the project root, alongside `playwright.config.js`, and contains:
+
+```env
+BASE_URL=https://www.saucedemo.com
+```
+
+A temporary diagnostic statement was used to confirm the value:
+
+```javascript
+console.log('Loaded BASE_URL:', process.env.BASE_URL);
+```
+
+The terminal confirmed that the expected URL was loaded. The temporary `console.log` should be removed after verification.
+
+**Preventive actions:**
+1. Load `.env` using an explicit path based on `__dirname`.
+2. Keep `.env` in the project root.
+3. Add `.env` to `.gitignore`.
+4. Maintain an `.env.example` file with the required variable names and example values.
+5. Validate required environment variables before running tests.
+
+Optional configuration validation:
+
+```javascript
+if (!process.env.BASE_URL) {
+  throw new Error('BASE_URL is missing. Check the .env file.');
+}
+```
+
+**Validation status:** The environment variable was confirmed as loaded successfully. Full regression validation should be marked complete only after `npx.cmd playwright test` finishes and the actual results are reviewed.
+
+**Learning:** Relative navigation such as `page.goto('/')` depends on a valid Playwright `baseURL`. When configuration is moved to environment variables, verify that dotenv loads the correct file before Playwright evaluates the configuration.
+
+---
+
+## General Preventive Practices
+
+- Keep configuration values centralised and validate required environment variables.
+- Use `npm.cmd` and `npx.cmd` in the Windows PowerShell environment used for this project.
+- Keep Page Object Model locators scoped and unique.
+- Preserve existing custom fixtures when extending the fixture architecture.
+- Separate standard-user and problem-user expectations where application behaviour differs.
+- Re-run affected tests in all configured browsers after a fix.
+- Review Playwright HTML reports, screenshots, videos, and traces when investigating failures.
+- Document the observed error, root cause, corrective action, and retest evidence for each issue.

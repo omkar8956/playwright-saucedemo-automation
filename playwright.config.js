@@ -1,4 +1,12 @@
+const path = require('path');
 
+require('dotenv').config({
+  path: path.resolve(__dirname, '.env')
+});
+
+console.log('Loaded BASE_URL:', process.env.BASE_URL);
+require('dotenv').config();
+console.log('BASE_URL:', process.env.BASE_URL);
 const { defineConfig, devices } = require('@playwright/test');
 
 module.exports = defineConfig({
@@ -25,7 +33,7 @@ module.exports = defineConfig({
 
   // Common configuration
   use: {
-    baseURL: 'https://www.saucedemo.com',
+    baseURL: process.env.BASE_URL,
 
     headless: true,
 
