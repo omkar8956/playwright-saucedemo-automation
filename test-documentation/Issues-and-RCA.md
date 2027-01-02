@@ -382,3 +382,185 @@ Accessible role-based locators improve test readability and help target controls
 | Skipped | 0 |
 
 **Overall status:** Successful. The CI environment configuration and workflow trigger issues were corrected, and the complete Playwright suite passed in GitHub Actions.
+
+---
+
+## Issue 12: WebKit browser launch reported a missing `brotlidec.dll` dependency
+
+**Issue Description:**
+
+After adding the global authentication setup and reinstalling the Playwright browsers, the WebKit project failed to launch on the local Windows machine. Chromium could launch, but WebKit reported a missing host dependency.
+
+**Observed Error:**
+
+```text
+Error: browserType.launch: Host system is missing dependencies!
+Full list of missing libraries:
+    brotlidec.dll
+```
+
+**Investigation:**
+
+- Confirmed that `brotlidec.dll` was present in the local Playwright WebKit browser directory.
+- Confirmed that `brotlicommon.dll` and other WebKit runtime DLL files were also present.
+- Checked the Windows Code Integrity operational log. The inspected events referred to a McAfee component and did not identify `brotlidec.dll`, WebKit, or Playwright as blocked.
+- Therefore, the available diagnostic evidence did not establish McAfee or Windows security policy as the root cause.
+
+**Root Cause:**
+
+The exact underlying cause of the WebKit DLL loading failure was not conclusively established. Although the DLL was present, WebKit could not load it successfully during the affected launch attempt.
+
+**Resolution:**
+
+Reinstalled the Playwright Chromium and WebKit browser binaries and repeated the WebKit smoke test after the environment checks. The WebKit smoke test subsequently passed.
+
+**Validation:**
+
+- WebKit smoke test: Passed
+- Complete local smoke suite across Chromium and WebKit: Passed
+- Failed executions in the final smoke run: 0
+
+**Learning:**
+
+A DLL being present on disk does not guarantee that the browser process can load it. When investigating browser launch dependency errors, verify the installed browser runtime and collect relevant system diagnostics. Do not attribute the failure to antivirus or Windows security controls unless the logs provide evidence. Always rerun the affected browser test after troubleshooting.
+
+---
+
+## Latest Local Smoke Validation
+
+| Validation item | Result |
+|---|---|
+| Chromium smoke tests | Passed |
+| WebKit smoke tests | Passed |
+| Complete local smoke suite | Passed |
+| Failed executions in final smoke run | 0 |
+
+**Overall status:** The local Chromium and WebKit smoke suite passed after the WebKit launch issue was investigated. This local smoke validation is separate from the previously recorded 62-test GitHub Actions validation summary.
+
+---
+
+## Issue 13: Authenticated fixtures remained on `about:blank` after restoring saved authentication state
+
+**Issue Description:**
+
+After refactoring the `authenticatedPage` and `standardUserPage` fixtures to reuse `.auth/user.json`, the fixture tests failed in both Chromium and WebKit. The custom fixtures created a new browser context and page, but did not navigate to the application.
+
+**Observed Errors:**
+
+```text
+Expected pattern: /inventory.html/
+Received string: "about:blank"
+```
+
+The inventory locator also returned zero elements:
+
+```text
+Locator: locator('.inventory_item')
+Expected: 6
+Received: 0
+```
+
+**Affected Tests:**
+
+- `TC_FIXTURE_001 - Verify authenticated user access`
+- `TC_FIXTURE_002 - Verify inventory is accessible`
+- `TC_ROLE_001 - Standard user can access inventory`
+
+**Root Cause:**
+
+The reusable authenticated-context helper restored the saved browser authentication state and created a new page, but did not navigate that page to SauceDemo. Playwright creates a new page at `about:blank`; restoring cookies and storage does not automatically open the application.
+
+**Resolution:**
+
+Updated `createAuthenticatedPage()` in `fixtures/testFixtures.js` to navigate to the inventory page after creating the page:
+
+```javascript
+const page = await context.newPage();
+
+await page.goto('/inventory.html');
+
+await use(page);
+```
+
+The context continues to use the saved authentication state and the configured `BASE_URL`:
+
+```javascript
+const context = await browser.newContext({
+  baseURL: process.env.BASE_URL,
+  storageState: authStatePath
+});
+```
+
+The locked-out and problem-user fixtures continue to perform their own login flows and are not changed by this optimization.
+
+**Validation:**
+
+The first execution after introducing saved authentication state reported:
+
+- Total executions: 10
+- Passed: 4
+- Failed: 6
+- Locked-user and problem-user scenarios: Passed
+- Standard authenticated fixture scenarios: Failed because the page remained at `about:blank`
+
+The navigation correction was then applied. The user confirmed that the rerun of `tests/ui/fixture.spec.js` and `tests/ui/userRoles.spec.js` passed.
+
+**Preventive Actions:**
+
+1. Remember that `storageState` restores cookies and browser storage, not the current page URL.
+2. Navigate explicitly to the required application route when creating a page in a custom browser context.
+3. Keep standard-user authentication reuse separate from locked-out and problem-user login scenarios.
+4. Rerun the affected fixture and role tests in every configured browser after changing fixture lifecycle or authentication behaviour.
+
+**Learning:**
+
+Reusable authentication state can eliminate repeated login steps, but it does not replace page navigation. A custom fixture must both restore the required state and navigate to the page under test before yielding the page to the test.
+
+---
+
+## Latest Authentication Fixture Validation
+
+| Validation item | Result |
+|---|---|
+| Saved authentication state | Configured |
+| Standard fixture navigation correction | Applied |
+| Locked-user fixture | Passed in the initial run |
+| Problem-user fixture | Passed in the initial run |
+| Post-fix fixture and role test rerun | Passed |
+
+
+## Issue 14: WebKit checkout required-customer-information validation test failed
+
+### Test case
+`TC_CHECKOUT_002 - Validate required customer information`
+
+### Observed behaviour
+The full cross-browser test run initially reported 63 passed and 1 failed. The failure occurred in WebKit when the test could not find the checkout validation error locator `[data-test="error"]` after clicking Continue. The expected message was `First Name is required`.
+
+### Investigation
+The Playwright trace showed that the Continue button was clicked and the browser remained on `checkout-step-one.html`. The checkout form fields were empty, but the validation error element was not found by the assertion within the configured timeout.
+
+### Resolution
+The test was updated to:
+- Verify that the page remains on `checkout-step-one.html` after submitting the empty form.
+- Assert that the validation error element is visible.
+- Assert the exact message `Error: First Name is required`.
+
+The existing `CheckoutPage.js` page object and its locator were retained.
+
+### Validation
+- The isolated WebKit test passed.
+- The complete checkout test file passed.
+- The subsequent full Playwright test suite passed across the configured browser projects.
+
+### Learning
+Use trace evidence to distinguish navigation or interaction failures from assertion failures. Validate the page state and error visibility before asserting the exact validation text. Avoid increasing timeouts or changing locators without evidence.
+
+## Latest Full Regression Validation
+
+| Validation item | Result |
+|---|---|
+| Full Playwright test suite after checkout test update | Passed |
+| Configured browser projects | Chromium and WebKit |
+| Previously failing WebKit checkout validation | Passed |
+| Authentication fixture and user-role tests | Passed |

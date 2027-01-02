@@ -17,6 +17,7 @@ test.describe('@regression SauceDemo - Checkout Tests', () => {
     checkoutPage = new CheckoutPage(page);
 
     await loginPage.navigate();
+
     await loginPage.login(
       users.standardUser.username,
       users.standardUser.password
@@ -30,19 +31,29 @@ test.describe('@regression SauceDemo - Checkout Tests', () => {
 
   test('TC_CHECKOUT_001 - Verify checkout information page', async ({ page }) => {
     await expect(page).toHaveURL(/checkout-step-one.html/);
+
     await expect(checkoutPage.firstNameInput).toBeVisible();
     await expect(checkoutPage.lastNameInput).toBeVisible();
     await expect(checkoutPage.postalCodeInput).toBeVisible();
   });
 
-  test('TC_CHECKOUT_002 - Validate required customer information', async () => {
+  test('TC_CHECKOUT_002 - Validate required customer information', async ({ page }) => {
+
+    // Submit checkout form without entering customer information
     await checkoutPage.continueCheckout();
 
+    // Verify user remains on checkout information page
+    await expect(page).toHaveURL(/checkout-step-one.html/);
+
+    // Verify validation error is displayed
+    await expect(checkoutPage.errorMessage).toBeVisible();
+
     await expect(checkoutPage.errorMessage)
-      .toContainText('First Name is required');
+      .toHaveText('Error: First Name is required');
   });
 
   test('TC_CHECKOUT_003 - Complete successful checkout', async ({ page }) => {
+
     await checkoutPage.enterCustomerDetails(
       'Omkar',
       'Panditrao',
@@ -56,6 +67,7 @@ test.describe('@regression SauceDemo - Checkout Tests', () => {
     await checkoutPage.finishCheckout();
 
     await expect(page).toHaveURL(/checkout-complete.html/);
+
     await expect(checkoutPage.completeHeader)
       .toHaveText('Thank you for your order!');
   });
